@@ -788,7 +788,7 @@ body {
 
 .about-section {
     padding: 6rem 0;
-    background: transparent;
+    background: rgba(250, 247, 240, 0.5);
     position: relative;
     overflow: hidden;
 }
