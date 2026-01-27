@@ -788,8 +788,9 @@ body {
 
 .about-section {
     padding: 6rem 0;
-    background: #FFFFFF;
+    background: transparent;
     position: relative;
+    overflow: hidden;
 }
 
 .about-section::before {

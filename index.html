@@ -66,9 +66,8 @@
             height: 100%;
             z-index: 0;
             pointer-events: none;
-            opacity: 0.4;
-            mix-blend-mode: screen;
-            filter: brightness(1.2) contrast(1.1);
+            opacity: 0.5;
+            mix-blend-mode: multiply;
         }
         
         #about-shader-gradient canvas {
@@ -87,13 +86,14 @@
             position: relative;
             z-index: 1;
         }
+        
+        /* Ensure content is visible above gradient */
+        .about-section .about-content {
+            position: relative;
+            z-index: 2;
+        }
     </style>
     
-    <!-- React and ReactDOM for ShaderGradient -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <!-- ShaderGradient Library -->
-    <script src="https://cdn.jsdelivr.net/npm/shadergradient@latest/dist/shadergradient.min.js"></script>
 </head>
 <body>
     <!-- SEO: JSON-LD Structured Data for Local Business -->
@@ -789,64 +789,19 @@
     <script src="script.js"></script>
     
     <!-- Shader Gradient Background Script - Only for About Section -->
-    <script type="text/babel">
-        const { createRoot } = ReactDOM;
-        
-        // Wait for DOM to be ready
-        document.addEventListener('DOMContentLoaded', function() {
-            const container = document.getElementById('about-shader-gradient');
-            if (!container) return;
-            
-            // Check if ShaderGradient is available
-            if (typeof window.Shadergradient !== 'undefined' && window.Shadergradient.ShaderGradient) {
-                const ShaderGradient = window.Shadergradient.ShaderGradient;
-                const root = createRoot(container);
+    <script>
+        (function() {
+            // Wait for DOM to be ready
+            function initShaderGradient() {
+                const container = document.getElementById('about-shader-gradient');
+                if (!container) {
+                    console.log('About shader gradient container not found');
+                    return;
+                }
                 
-                root.render(
-                    React.createElement(ShaderGradient, {
-                        animate: "on",
-                        axesHelper: "off",
-                        brightness: 1.2,
-                        cAzimuthAngle: 180,
-                        cDistance: 3.6,
-                        cPolarAngle: 90,
-                        cameraZoom: 1,
-                        color1: "#ff5005",
-                        color2: "#dbba95",
-                        color3: "#d0bce1",
-                        destination: "onCanvas",
-                        embedMode: "off",
-                        envPreset: "city",
-                        format: "gif",
-                        fov: 45,
-                        frameRate: 10,
-                        gizmoHelper: "hide",
-                        grain: "on",
-                        lightType: "3d",
-                        pixelDensity: 1.3,
-                        positionX: -1.4,
-                        positionY: 0,
-                        positionZ: 0,
-                        range: "disabled",
-                        rangeEnd: 40,
-                        rangeStart: 0,
-                        reflection: 0.1,
-                        rotationX: 0,
-                        rotationY: 10,
-                        rotationZ: 50,
-                        shader: "defaults",
-                        type: "waterPlane",
-                        uAmplitude: 1,
-                        uDensity: 1.4,
-                        uFrequency: 5.5,
-                        uSpeed: 1,
-                        uStrength: 4.6,
-                        uTime: 0,
-                        wireframe: false
-                    })
-                );
-            } else {
-                // Fallback: Canvas-based gradient if ShaderGradient library is not available
+                console.log('Initializing shader gradient for About section...');
+                
+                // Create canvas element
                 const canvas = document.createElement('canvas');
                 canvas.style.width = '100%';
                 canvas.style.height = '100%';
@@ -858,12 +813,18 @@
                 
                 function resizeCanvas() {
                     const rect = container.getBoundingClientRect();
-                    canvas.width = rect.width;
-                    canvas.height = rect.height;
+                    canvas.width = rect.width || window.innerWidth;
+                    canvas.height = rect.height || window.innerHeight;
+                    console.log('Canvas resized:', canvas.width, 'x', canvas.height);
                 }
                 
                 resizeCanvas();
-                window.addEventListener('resize', resizeCanvas);
+                
+                // Resize observer for better performance
+                const resizeObserver = new ResizeObserver(() => {
+                    resizeCanvas();
+                });
+                resizeObserver.observe(container);
                 
                 let time = 0;
                 const colors = [
@@ -872,15 +833,28 @@
                     { r: 208, g: 188, b: 225 }  // #d0bce1
                 ];
                 
+                // ShaderGradient parameters
+                const uFrequency = 5.5;
+                const uAmplitude = 1;
+                const uSpeed = 1;
+                const uStrength = 4.6;
+                const brightness = 1.2;
+                
                 function animate() {
-                    time += 0.016;
-                    resizeCanvas();
+                    time += 0.016; // ~60fps
+                    
+                    if (canvas.width === 0 || canvas.height === 0) {
+                        animationId = requestAnimationFrame(animate);
+                        return;
+                    }
                     
                     ctx.clearRect(0, 0, canvas.width, canvas.height);
                     
+                    // Create animated radial gradients with waterPlane effect
                     const centerX = canvas.width * 0.5 + Math.sin(time * 0.5) * 30;
                     const centerY = canvas.height * 0.5 + Math.cos(time * 0.7) * 20;
                     
+                    // Multiple gradient layers for depth (matching ShaderGradient parameters)
                     for (let i = 0; i < 3; i++) {
                         const offset = i * 0.3;
                         const gradient = ctx.createRadialGradient(
@@ -889,36 +863,40 @@
                             0,
                             centerX,
                             centerY,
-                            canvas.width * (0.8 + i * 0.2)
+                            Math.max(canvas.width, canvas.height) * (0.8 + i * 0.2)
                         );
                         
-                        const alpha = 0.3 - (i * 0.1);
-                        gradient.addColorStop(0, `rgba(${colors[i].r}, ${colors[i].g}, ${colors[i].b}, ${alpha})`);
-                        gradient.addColorStop(0.5, `rgba(${colors[(i+1)%3].r}, ${colors[(i+1)%3].g}, ${colors[(i+1)%3].b}, ${alpha * 0.7})`);
-                        gradient.addColorStop(1, `rgba(${colors[(i+2)%3].r}, ${colors[(i+2)%3].g}, ${colors[(i+2)%3].b}, ${alpha * 0.4})`);
+                        const alpha = (0.4 - (i * 0.1)) * brightness;
+                        const color1 = colors[i];
+                        const color2 = colors[(i + 1) % 3];
+                        const color3 = colors[(i + 2) % 3];
+                        
+                        gradient.addColorStop(0, `rgba(${color1.r}, ${color1.g}, ${color1.b}, ${alpha})`);
+                        gradient.addColorStop(0.5, `rgba(${color2.r}, ${color2.g}, ${color2.b}, ${alpha * 0.7})`);
+                        gradient.addColorStop(1, `rgba(${color3.r}, ${color3.g}, ${color3.b}, ${alpha * 0.4})`);
                         
                         ctx.fillStyle = gradient;
                         ctx.fillRect(0, 0, canvas.width, canvas.height);
                     }
                     
+                    // WaterPlane wave effect (matching ShaderGradient type="waterPlane")
                     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
                     const data = imageData.data;
-                    const uFrequency = 5.5;
-                    const uAmplitude = 1;
-                    const uSpeed = 1;
-                    const uStrength = 4.6;
                     
                     for (let y = 0; y < canvas.height; y++) {
                         for (let x = 0; x < canvas.width; x++) {
                             const index = (y * canvas.width + x) * 4;
+                            
+                            // Wave calculation based on ShaderGradient parameters
                             const waveX = Math.sin((x * uFrequency * 0.01) + (time * uSpeed)) * uAmplitude;
                             const waveY = Math.cos((y * uFrequency * 0.01) + (time * uSpeed * 1.3)) * uAmplitude;
                             const wave = (waveX + waveY) * uStrength;
                             
+                            // Apply wave distortion to colors with brightness adjustment
                             if (data[index + 3] > 0) {
-                                data[index] = Math.min(255, Math.max(0, data[index] + wave * 2));
-                                data[index + 1] = Math.min(255, Math.max(0, data[index + 1] + wave * 1.5));
-                                data[index + 2] = Math.min(255, Math.max(0, data[index + 2] + wave));
+                                data[index] = Math.min(255, Math.max(0, (data[index] + wave * 2) * brightness));
+                                data[index + 1] = Math.min(255, Math.max(0, (data[index + 1] + wave * 1.5) * brightness));
+                                data[index + 2] = Math.min(255, Math.max(0, (data[index + 2] + wave) * brightness));
                             }
                         }
                     }
@@ -927,13 +905,18 @@
                     animationId = requestAnimationFrame(animate);
                 }
                 
+                console.log('Starting animation...');
                 animate();
             }
-        });
+            
+            // Initialize when DOM is ready
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initShaderGradient);
+            } else {
+                initShaderGradient();
+            }
+        })();
     </script>
-    
-    <!-- Babel Standalone for JSX transformation -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 </body>
 </html>
 
