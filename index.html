@@ -64,9 +64,10 @@
             left: 0;
             width: 100%;
             height: 100%;
+            min-height: 500px;
             z-index: 0;
             pointer-events: none;
-            opacity: 0.5;
+            opacity: 0.7;
             mix-blend-mode: multiply;
         }
         
@@ -791,11 +792,27 @@
     <!-- Shader Gradient Background Script - Only for About Section -->
     <script>
         (function() {
+            console.log('ShaderGradient script loaded');
+            
             // Wait for DOM to be ready
             function initShaderGradient() {
+                console.log('Attempting to initialize shader gradient...');
                 const container = document.getElementById('about-shader-gradient');
+                
                 if (!container) {
-                    console.log('About shader gradient container not found');
+                    console.error('ERROR: About shader gradient container not found!');
+                    return;
+                }
+                
+                console.log('Container found:', container);
+                
+                // Check if container is visible
+                const rect = container.getBoundingClientRect();
+                console.log('Container dimensions:', rect.width, 'x', rect.height);
+                
+                if (rect.width === 0 || rect.height === 0) {
+                    console.warn('Container has zero dimensions, waiting...');
+                    setTimeout(initShaderGradient, 100);
                     return;
                 }
                 
@@ -808,23 +825,34 @@
                 canvas.style.display = 'block';
                 container.appendChild(canvas);
                 
+                console.log('Canvas created and appended');
+                
                 const ctx = canvas.getContext('2d');
                 let animationId;
                 
                 function resizeCanvas() {
                     const rect = container.getBoundingClientRect();
-                    canvas.width = rect.width || window.innerWidth;
-                    canvas.height = rect.height || window.innerHeight;
-                    console.log('Canvas resized:', canvas.width, 'x', canvas.height);
+                    const width = rect.width || window.innerWidth;
+                    const height = rect.height || window.innerHeight;
+                    
+                    if (width > 0 && height > 0) {
+                        canvas.width = width;
+                        canvas.height = height;
+                        console.log('Canvas resized:', canvas.width, 'x', canvas.height);
+                    }
                 }
                 
                 resizeCanvas();
                 
                 // Resize observer for better performance
-                const resizeObserver = new ResizeObserver(() => {
-                    resizeCanvas();
-                });
-                resizeObserver.observe(container);
+                if (typeof ResizeObserver !== 'undefined') {
+                    const resizeObserver = new ResizeObserver(() => {
+                        resizeCanvas();
+                    });
+                    resizeObserver.observe(container);
+                } else {
+                    window.addEventListener('resize', resizeCanvas);
+                }
                 
                 let time = 0;
                 const colors = [
@@ -909,12 +937,39 @@
                 animate();
             }
             
-            // Initialize when DOM is ready
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', initShaderGradient);
-            } else {
-                initShaderGradient();
+            // Initialize when DOM is ready - try multiple times if needed
+            function tryInit() {
+                console.log('tryInit called, readyState:', document.readyState);
+                if (document.readyState === 'loading') {
+                    console.log('DOM still loading, waiting...');
+                    document.addEventListener('DOMContentLoaded', initShaderGradient);
+                } else {
+                    console.log('DOM ready, initializing...');
+                    initShaderGradient();
+                }
             }
+            
+            // Try immediately
+            tryInit();
+            
+            // Also try after a short delay in case section loads dynamically
+            setTimeout(function() {
+                const container = document.getElementById('about-shader-gradient');
+                if (container && !container.querySelector('canvas')) {
+                    console.log('Retrying initialization after delay...');
+                    initShaderGradient();
+                }
+            }, 500);
+            
+            // Also try when window loads completely
+            window.addEventListener('load', function() {
+                console.log('Window loaded, checking shader gradient...');
+                const container = document.getElementById('about-shader-gradient');
+                if (container && !container.querySelector('canvas')) {
+                    console.log('Initializing on window load...');
+                    initShaderGradient();
+                }
+            });
         })();
     </script>
 </body>
